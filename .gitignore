@@ -1,3 +1,7 @@
 roles/*
 !roles/requirements.yml
+inventory.yml
+orbstack/.terraform/
+orbstack/terraform.tfstate*
+.ansible/
 *.swp

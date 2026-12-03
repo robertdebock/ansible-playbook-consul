@@ -1,42 +1,9 @@
 #!/usr/bin/env ansible-playbook
 ---
-- name: create machines
-  hosts: localhost
-  gather_facts: no
-
-  tasks:
-    - name: apply terraform code
-      terraform:
-        project_path: ./terraform
-        state: present
-      register: terraform
-
-    - name: add consul servers to inventory
-      add_host:
-        name: "{{ item }}"
-        groups: consulservers
-      loop: "{{ terraform.outputs.consulservers.value }}"
-
-    - name: add consul clients to inventory
-      add_host:
-        name: "{{ item }}"
-        groups: consulclients
-      loop: "{{ terraform.outputs.consulclients.value }}"
-
-- name: setup consul servers and clients
+- name: Install Consul servers and clients
   hosts: consulservers:consulclients
-  become: yes
-  gather_facts: no
-  remote_user: root
-
-  pre_tasks:
-    - name: pause
-      pause:
-        seconds: 60
-
-    - name: wait for the host to be available
-      wait_for:
-        port: 22
+  become: true
+  gather_facts: false
 
   roles:
     - role: robertdebock.bootstrap

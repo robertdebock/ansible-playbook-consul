@@ -1,6 +1,10 @@
 ---
-  - role: robertdebock.bootstrap
-  - role: robertdebock.core_dependencies
-  - role: robertdebock.hashicorp
-  - role: robertdebock.consul
-  - role: robertdebock.update
+roles:
+  - name: robertdebock.bootstrap
+  - name: robertdebock.core_dependencies
+  - name: robertdebock.hashicorp
+  - name: robertdebock.consul
+  - name: robertdebock.update
+
+collections:
+  - name: community.general
