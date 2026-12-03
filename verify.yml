@@ -1,0 +1,52 @@
+#!/usr/bin/env ansible-playbook
+---
+- name: Verify the Consul cluster
+  hosts: consulservers:consulclients
+  become: false
+  gather_facts: false
+
+  tasks:
+    - name: List the members
+      ansible.builtin.command:
+        cmd: consul members -status alive
+      register: verify_members
+      changed_when: false
+
+    - name: Check that every node is an alive member
+      ansible.builtin.assert:
+        that:
+          - verify_members.stdout_lines | length - 1 == groups['all'] | length
+        fail_msg: "{{ verify_members.stdout }}"
+        quiet: true
+
+    - name: Write and read a key
+      ansible.builtin.command:
+        cmd: "{{ item }}"
+      loop:
+        - consul kv put verify/{{ inventory_hostname }} ok
+        - consul kv get verify/{{ inventory_hostname }}
+      register: verify_kv
+      changed_when: false
+      failed_when:
+        - verify_kv.rc != 0
+
+- name: Verify the raft cluster
+  hosts: consulservers[0]
+  become: false
+  gather_facts: false
+
+  tasks:
+    - name: List the raft peers
+      ansible.builtin.command:
+        cmd: consul operator raft list-peers
+      register: verify_peers
+      changed_when: false
+
+    - name: Check that every server is a voter and there is a leader
+      ansible.builtin.assert:
+        that:
+          # Columns: Node, ID, Address, State, Voter, ...
+          - verify_peers.stdout_lines | select('search', '\\s(leader|follower)\\s+true\\s') | list | length == groups['consulservers'] | length
+          - verify_peers.stdout_lines | select('search', '\\sleader\\s') | list | length == 1
+        fail_msg: "{{ verify_peers.stdout }}"
+        quiet: true

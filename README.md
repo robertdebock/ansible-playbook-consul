@@ -2,7 +2,7 @@
 
 ## Setup
 
-1. Download the Ansible roles:
+Download the Ansible roles and collections:
 
 ```shell
 ansible-galaxy install -r roles/requirements.yml
@@ -19,28 +19,23 @@ The state of the used roles:
 |[consul](https://galaxy.ansible.com/robertdebock/consul)|[![github](https://github.com/robertdebock/ansible-role-consul/workflows/Ansible%20Molecule/badge.svg)](https://github.com/robertdebock/ansible-role-consul/actions)|[![gitlab](https://gitlab.com/robertdebock/ansible-role-consul/badges/master/pipeline.svg)](https://gitlab.com/robertdebock/ansible-role-consul)|[![version](https://img.shields.io/github/commits-since/robertdebock/ansible-role-consul/latest.svg)](https://github.com/robertdebock/ansible-role-consul/releases)|
 
 
-2. Download the terraform providers and modules:
+## Testing
+
+The test machines run on [OrbStack](https://orbstack.dev) (macOS), created with
+the [robertdebock/orbstack](https://registry.terraform.io/providers/robertdebock/orbstack/latest)
+Terraform provider: three Consul servers (`pb-consul-server-01..03`) and three
+clients (`pb-consul-client-01..03`) on Fedora 44. `orbstack/` writes `inventory.yml`.
 
 ```shell
-cd terraform
-terraform init
+terraform -chdir=orbstack init
+terraform -chdir=orbstack apply
+ansible-playbook playbook.yml
+ansible-playbook verify.yml
+terraform -chdir=orbstack destroy
 ```
 
-3. Set the DigitalOcean and CloudFlare credentials:
+`verify.yml` checks that all six nodes are alive members, that the three servers
+are raft voters with one leader, and that every node can write and read a key.
 
-```shell
-export TF_VAR_do_token="REPLACE_ME_WITH_THE_DO_TOKEN"
-export TF_VAR_cloudflare_api_token="REPLACE_ME_WITH_THE_CF_TOKEN"
-```
-
-## Installation
-
-Apply the playbook:
-
-```shell
-./playbook.yml
-```
-
-```shell
-ssh -i ssh_keys/id_rsa root@${machine}
-```
+The UI is enabled on the servers: `http://<server ip>:8500/ui`
+(`terraform -chdir=orbstack output ip_addresses`).
